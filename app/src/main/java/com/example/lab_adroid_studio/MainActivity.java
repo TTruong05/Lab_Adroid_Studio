@@ -1,13 +1,11 @@
 package com.example.lab_adroid_studio;
 
+import android.content.Intent;
+import android.content.IntentFilter;
 import android.os.Bundle;
-import android.os.Handler;
-import android.os.Looper;
 import android.util.Log;
 import android.view.View;
 import android.widget.Button;
-import android.widget.ProgressBar;
-import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
@@ -18,16 +16,11 @@ import androidx.core.view.WindowInsetsCompat;
 
 public class MainActivity extends AppCompatActivity {
 
-    private static final String TAG = "MultiThreadApp";
-    private ProgressBar progressBar;
-    private TextView textViewProgress;
-    private TextView textViewStatus;
-    private Button buttonStart;
-    private Button buttonStartHandler;
-    
-    private Handler handler;
-    private Thread downloadThread;
-    private boolean isRunning = false;
+    private static final String TAG = "MainActivity";
+    private Button buttonPlayMusic;
+    private Button buttonStopMusic;
+    private MyReceiver airplaneModeReceiver;
+    private boolean isServiceRunning = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -40,155 +33,95 @@ public class MainActivity extends AppCompatActivity {
             return insets;
         });
 
-        // Khởi tạo các view
-        progressBar = findViewById(R.id.progressBar);
-        textViewProgress = findViewById(R.id.textViewProgress);
-        textViewStatus = findViewById(R.id.textViewStatus);
-        buttonStart = findViewById(R.id.buttonStart);
-        buttonStartHandler = findViewById(R.id.buttonStartHandler);
-        
-        // Khởi tạo Handler
-        handler = new Handler(Looper.getMainLooper());
+        // Khởi tạo views
+        buttonPlayMusic = findViewById(R.id.buttonPlayMusic);
+        buttonStopMusic = findViewById(R.id.buttonStopMusic);
 
-        // Set click listener cho nút Start (sử dụng runOnUiThread)
-        buttonStart.setOnClickListener(new View.OnClickListener() {
+        // Đăng ký BroadcastReceiver cho chế độ máy bay
+        registerAirplaneModeReceiver();
+
+        // Set click listener cho nút Play Music
+        buttonPlayMusic.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                startDownloadWithRunOnUiThread();
+                startMusicService();
             }
         });
 
-        // Set click listener cho nút Start Handler (sử dụng Handler)
-        buttonStartHandler.setOnClickListener(new View.OnClickListener() {
+        // Set click listener cho nút Stop Music
+        buttonStopMusic.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                startDownloadWithHandler();
+                stopMusicService();
             }
         });
+
+        Log.d(TAG, "MainActivity created");
     }
 
     /**
-     * Phương thức 1: Sử dụng runOnUiThread để cập nhật UI
+     * Đăng ký BroadcastReceiver để lắng nghe sự kiện chế độ máy bay
      */
-    private void startDownloadWithRunOnUiThread() {
-        if (isRunning) {
-            Toast.makeText(this, "Download đang chạy!", Toast.LENGTH_SHORT).show();
-            return;
-        }
-
-        isRunning = true;
-        buttonStart.setEnabled(false);
-        buttonStartHandler.setEnabled(false);
-        progressBar.setProgress(0);
-        
-        Log.d(TAG, "Bắt đầu download với runOnUiThread");
-
-        // Tạo Thread riêng để xử lý tác vụ nền
-        downloadThread = new Thread(new Runnable() {
-            @Override
-            public void run() {
-                for (int i = 0; i <= 100; i++) {
-                    final int progress = i;
-                    
-                    // Sử dụng runOnUiThread để cập nhật UI từ Worker Thread
-                    runOnUiThread(new Runnable() {
-                        @Override
-                        public void run() {
-                            progressBar.setProgress(progress);
-                            textViewProgress.setText(progress + "%");
-                            textViewStatus.setText("Đang tải... (runOnUiThread)");
-                            
-                            Log.d(TAG, "Progress: " + progress + "%");
-                            
-                            if (progress == 100) {
-                                textViewStatus.setText("Hoàn thành! ✓");
-                                Toast.makeText(MainActivity.this, 
-                                        "Download hoàn tất!", Toast.LENGTH_SHORT).show();
-                                buttonStart.setEnabled(true);
-                                buttonStartHandler.setEnabled(true);
-                                isRunning = false;
-                            }
-                        }
-                    });
-                    
-                    try {
-                        // Giả lập độ trễ (50ms mỗi bước)
-                        Thread.sleep(50);
-                    } catch (InterruptedException e) {
-                        Log.e(TAG, "Thread bị interrupt: " + e.getMessage());
-                        break;
-                    }
-                }
-            }
-        });
-        
-        downloadThread.start();
+    private void registerAirplaneModeReceiver() {
+        airplaneModeReceiver = new MyReceiver();
+        IntentFilter filter = new IntentFilter(Intent.ACTION_AIRPLANE_MODE_CHANGED);
+        registerReceiver(airplaneModeReceiver, filter);
+        Log.d(TAG, "Airplane Mode Receiver registered");
+        Toast.makeText(this, "📡 Đã đăng ký lắng nghe chế độ máy bay", Toast.LENGTH_SHORT).show();
     }
 
     /**
-     * Phương thức 2: Sử dụng Handler để cập nhật UI
+     * Khởi động Music Service
      */
-    private void startDownloadWithHandler() {
-        if (isRunning) {
-            Toast.makeText(this, "Download đang chạy!", Toast.LENGTH_SHORT).show();
-            return;
-        }
-
-        isRunning = true;
-        buttonStart.setEnabled(false);
-        buttonStartHandler.setEnabled(false);
-        progressBar.setProgress(0);
+    private void startMusicService() {
+        Intent intent = new Intent(this, MusicService.class);
+        startService(intent);
+        isServiceRunning = true;
         
-        Log.d(TAG, "Bắt đầu download với Handler");
-
-        // Tạo Thread riêng để xử lý tác vụ nền
-        downloadThread = new Thread(new Runnable() {
-            @Override
-            public void run() {
-                for (int i = 0; i <= 100; i++) {
-                    final int progress = i;
-                    
-                    // Sử dụng Handler để post message lên UI Thread
-                    handler.post(new Runnable() {
-                        @Override
-                        public void run() {
-                            progressBar.setProgress(progress);
-                            textViewProgress.setText(progress + "%");
-                            textViewStatus.setText("Đang tải... (Handler)");
-                            
-                            Log.d(TAG, "Progress (Handler): " + progress + "%");
-                            
-                            if (progress == 100) {
-                                textViewStatus.setText("Hoàn thành! ✓");
-                                Toast.makeText(MainActivity.this, 
-                                        "Download hoàn tất!", Toast.LENGTH_SHORT).show();
-                                buttonStart.setEnabled(true);
-                                buttonStartHandler.setEnabled(true);
-                                isRunning = false;
-                            }
-                        }
-                    });
-                    
-                    try {
-                        // Giả lập độ trễ (50ms mỗi bước)
-                        Thread.sleep(50);
-                    } catch (InterruptedException e) {
-                        Log.e(TAG, "Thread bị interrupt: " + e.getMessage());
-                        break;
-                    }
-                }
-            }
-        });
+        buttonPlayMusic.setEnabled(false);
+        buttonStopMusic.setEnabled(true);
         
-        downloadThread.start();
+        Log.d(TAG, "Music Service started");
+        Toast.makeText(this, "🎵 Đang khởi động nhạc...", Toast.LENGTH_SHORT).show();
+    }
+
+    /**
+     * Dừng Music Service
+     */
+    private void stopMusicService() {
+        Intent intent = new Intent(this, MusicService.class);
+        stopService(intent);
+        isServiceRunning = false;
+        
+        buttonPlayMusic.setEnabled(true);
+        buttonStopMusic.setEnabled(false);
+        
+        Log.d(TAG, "Music Service stopped");
     }
 
     @Override
     protected void onDestroy() {
         super.onDestroy();
-        // Dọn dẹp thread khi Activity bị destroy
-        if (downloadThread != null && downloadThread.isAlive()) {
-            downloadThread.interrupt();
+        
+        // Hủy đăng ký BroadcastReceiver
+        if (airplaneModeReceiver != null) {
+            unregisterReceiver(airplaneModeReceiver);
+            Log.d(TAG, "Airplane Mode Receiver unregistered");
         }
+        
+        // Lưu ý: Service vẫn chạy ngầm ngay cả khi Activity bị destroy
+        Log.d(TAG, "MainActivity destroyed (Music Service vẫn chạy nếu đã start)");
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        Log.d(TAG, "MainActivity resumed");
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        Log.d(TAG, "MainActivity paused (Music Service vẫn chạy)");
     }
 }

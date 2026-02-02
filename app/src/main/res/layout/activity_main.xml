@@ -12,7 +12,7 @@
         android:id="@+id/textViewTitle"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="Download Simulation"
+        android:text="Service &amp; Broadcast Receiver"
         android:textSize="24sp"
         android:textStyle="bold"
         android:textColor="@android:color/black"
@@ -25,73 +25,65 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
-        android:text="Demo Multi-threading với Handler"
+        android:text="Lab 11: Music Service &amp; Airplane Mode Receiver"
         android:textSize="14sp"
         android:textColor="@android:color/darker_gray"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/textViewTitle" />
 
-    <ProgressBar
-        android:id="@+id/progressBar"
-        style="?android:attr/progressBarStyleHorizontal"
-        android:layout_width="0dp"
-        android:layout_height="40dp"
+    <!-- Music Service Section -->
+    <TextView
+        android:id="@+id/textViewMusicTitle"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
         android:layout_marginTop="40dp"
-        android:max="100"
-        android:progress="0"
-        android:progressTint="@android:color/holo_blue_dark"
-        app:layout_constraintEnd_toEndOf="parent"
+        android:text="🎵 Music Service"
+        android:textSize="20sp"
+        android:textStyle="bold"
+        android:textColor="@android:color/black"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/textViewDescription" />
 
     <TextView
-        android:id="@+id/textViewProgress"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="16dp"
-        android:text="0%"
-        android:textSize="32sp"
-        android:textStyle="bold"
-        android:textColor="@android:color/holo_blue_dark"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/progressBar" />
-
-    <TextView
-        android:id="@+id/textViewStatus"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:text="Nhấn nút để bắt đầu"
-        android:textSize="16sp"
-        android:textColor="@android:color/black"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/textViewProgress" />
-
-    <Button
-        android:id="@+id/buttonStart"
+        android:id="@+id/textViewMusicDescription"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginTop="40dp"
-        android:text="Start (runOnUiThread)"
-        android:textSize="16sp"
+        android:layout_marginTop="8dp"
+        android:text="Nhạc sẽ phát ở chế độ nền ngay cả khi thoát app"
+        android:textSize="14sp"
+        android:textColor="@android:color/darker_gray"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@+id/textViewMusicTitle" />
+
+    <Button
+        android:id="@+id/buttonPlayMusic"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:text="▶️ Play Music"
+        android:textSize="18sp"
         android:backgroundTint="@android:color/holo_green_dark"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/textViewStatus" />
+        app:layout_constraintTop_toBottomOf="@+id/textViewMusicDescription" />
 
     <Button
-        android:id="@+id/buttonStartHandler"
+        android:id="@+id/buttonStopMusic"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginTop="16dp"
-        android:text="Start (Handler)"
-        android:textSize="16sp"
-        android:backgroundTint="@android:color/holo_blue_dark"
+        android:layout_marginTop="12dp"
+        android:text="⏹️ Stop Music"
+        android:textSize="18sp"
+        android:enabled="false"
+        android:backgroundTint="@android:color/holo_red_dark"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/buttonStart" />
+        app:layout_constraintTop_toBottomOf="@+id/buttonPlayMusic" />
+
+    <!-- Broadcast Receiver Section -->
+
+    <!-- Note Section -->
 
 </androidx.constraintlayout.widget.ConstraintLayout>
