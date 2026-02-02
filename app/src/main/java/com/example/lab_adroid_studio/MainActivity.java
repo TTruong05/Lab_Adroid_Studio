@@ -1,33 +1,33 @@
 package com.example.lab_adroid_studio;
 
-import android.Manifest;
-import android.content.pm.PackageManager;
-import android.database.Cursor;
 import android.os.Bundle;
-import android.provider.ContactsContract;
+import android.os.Handler;
+import android.os.Looper;
 import android.util.Log;
-import android.widget.ArrayAdapter;
-import android.widget.ListView;
+import android.view.View;
+import android.widget.Button;
+import android.widget.ProgressBar;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
-import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.core.app.ActivityCompat;
-import androidx.core.content.ContextCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
-import java.util.ArrayList;
-
 public class MainActivity extends AppCompatActivity {
 
-    private static final int REQUEST_READ_CONTACTS = 100;
-    private static final String TAG = "ContactsApp";
-    private ListView listViewContacts;
-    private ArrayList<String> contactsList;
-    private ArrayAdapter<String> adapter;
+    private static final String TAG = "MultiThreadApp";
+    private ProgressBar progressBar;
+    private TextView textViewProgress;
+    private TextView textViewStatus;
+    private Button buttonStart;
+    private Button buttonStartHandler;
+    
+    private Handler handler;
+    private Thread downloadThread;
+    private boolean isRunning = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -40,127 +40,155 @@ public class MainActivity extends AppCompatActivity {
             return insets;
         });
 
-        // Khởi tạo ListView
-        listViewContacts = findViewById(R.id.listViewContacts);
-        contactsList = new ArrayList<>();
-        adapter = new ArrayAdapter<>(this, android.R.layout.simple_list_item_1, contactsList);
-        listViewContacts.setAdapter(adapter);
+        // Khởi tạo các view
+        progressBar = findViewById(R.id.progressBar);
+        textViewProgress = findViewById(R.id.textViewProgress);
+        textViewStatus = findViewById(R.id.textViewStatus);
+        buttonStart = findViewById(R.id.buttonStart);
+        buttonStartHandler = findViewById(R.id.buttonStartHandler);
+        
+        // Khởi tạo Handler
+        handler = new Handler(Looper.getMainLooper());
 
-        // Kiểm tra và xin quyền READ_CONTACTS
-        checkAndRequestPermission();
+        // Set click listener cho nút Start (sử dụng runOnUiThread)
+        buttonStart.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                startDownloadWithRunOnUiThread();
+            }
+        });
+
+        // Set click listener cho nút Start Handler (sử dụng Handler)
+        buttonStartHandler.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                startDownloadWithHandler();
+            }
+        });
     }
 
-    private void checkAndRequestPermission() {
-        // Kiểm tra xem đã có quyền READ_CONTACTS chưa
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.READ_CONTACTS)
-                != PackageManager.PERMISSION_GRANTED) {
-            
-            // Nếu chưa có quyền, yêu cầu quyền từ người dùng
-            Log.d(TAG, "Chưa có quyền READ_CONTACTS, đang yêu cầu...");
-            ActivityCompat.requestPermissions(this,
-                    new String[]{Manifest.permission.READ_CONTACTS},
-                    REQUEST_READ_CONTACTS);
-        } else {
-            // Đã có quyền, đọc danh bạ
-            Log.d(TAG, "Đã có quyền READ_CONTACTS");
-            readContacts();
+    /**
+     * Phương thức 1: Sử dụng runOnUiThread để cập nhật UI
+     */
+    private void startDownloadWithRunOnUiThread() {
+        if (isRunning) {
+            Toast.makeText(this, "Download đang chạy!", Toast.LENGTH_SHORT).show();
+            return;
         }
+
+        isRunning = true;
+        buttonStart.setEnabled(false);
+        buttonStartHandler.setEnabled(false);
+        progressBar.setProgress(0);
+        
+        Log.d(TAG, "Bắt đầu download với runOnUiThread");
+
+        // Tạo Thread riêng để xử lý tác vụ nền
+        downloadThread = new Thread(new Runnable() {
+            @Override
+            public void run() {
+                for (int i = 0; i <= 100; i++) {
+                    final int progress = i;
+                    
+                    // Sử dụng runOnUiThread để cập nhật UI từ Worker Thread
+                    runOnUiThread(new Runnable() {
+                        @Override
+                        public void run() {
+                            progressBar.setProgress(progress);
+                            textViewProgress.setText(progress + "%");
+                            textViewStatus.setText("Đang tải... (runOnUiThread)");
+                            
+                            Log.d(TAG, "Progress: " + progress + "%");
+                            
+                            if (progress == 100) {
+                                textViewStatus.setText("Hoàn thành! ✓");
+                                Toast.makeText(MainActivity.this, 
+                                        "Download hoàn tất!", Toast.LENGTH_SHORT).show();
+                                buttonStart.setEnabled(true);
+                                buttonStartHandler.setEnabled(true);
+                                isRunning = false;
+                            }
+                        }
+                    });
+                    
+                    try {
+                        // Giả lập độ trễ (50ms mỗi bước)
+                        Thread.sleep(50);
+                    } catch (InterruptedException e) {
+                        Log.e(TAG, "Thread bị interrupt: " + e.getMessage());
+                        break;
+                    }
+                }
+            }
+        });
+        
+        downloadThread.start();
+    }
+
+    /**
+     * Phương thức 2: Sử dụng Handler để cập nhật UI
+     */
+    private void startDownloadWithHandler() {
+        if (isRunning) {
+            Toast.makeText(this, "Download đang chạy!", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        isRunning = true;
+        buttonStart.setEnabled(false);
+        buttonStartHandler.setEnabled(false);
+        progressBar.setProgress(0);
+        
+        Log.d(TAG, "Bắt đầu download với Handler");
+
+        // Tạo Thread riêng để xử lý tác vụ nền
+        downloadThread = new Thread(new Runnable() {
+            @Override
+            public void run() {
+                for (int i = 0; i <= 100; i++) {
+                    final int progress = i;
+                    
+                    // Sử dụng Handler để post message lên UI Thread
+                    handler.post(new Runnable() {
+                        @Override
+                        public void run() {
+                            progressBar.setProgress(progress);
+                            textViewProgress.setText(progress + "%");
+                            textViewStatus.setText("Đang tải... (Handler)");
+                            
+                            Log.d(TAG, "Progress (Handler): " + progress + "%");
+                            
+                            if (progress == 100) {
+                                textViewStatus.setText("Hoàn thành! ✓");
+                                Toast.makeText(MainActivity.this, 
+                                        "Download hoàn tất!", Toast.LENGTH_SHORT).show();
+                                buttonStart.setEnabled(true);
+                                buttonStartHandler.setEnabled(true);
+                                isRunning = false;
+                            }
+                        }
+                    });
+                    
+                    try {
+                        // Giả lập độ trễ (50ms mỗi bước)
+                        Thread.sleep(50);
+                    } catch (InterruptedException e) {
+                        Log.e(TAG, "Thread bị interrupt: " + e.getMessage());
+                        break;
+                    }
+                }
+            }
+        });
+        
+        downloadThread.start();
     }
 
     @Override
-    public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions,
-                                           @NonNull int[] grantResults) {
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-        
-        if (requestCode == REQUEST_READ_CONTACTS) {
-            if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
-                // Quyền được cấp, đọc danh bạ
-                Log.d(TAG, "Quyền READ_CONTACTS đã được cấp");
-                Toast.makeText(this, "Quyền đã được cấp", Toast.LENGTH_SHORT).show();
-                readContacts();
-            } else {
-                // Quyền bị từ chối
-                Log.d(TAG, "Quyền READ_CONTACTS bị từ chối");
-                Toast.makeText(this, "Cần quyền truy cập danh bạ để hiển thị danh sách", 
-                        Toast.LENGTH_LONG).show();
-            }
-        }
-    }
-
-    private void readContacts() {
-        contactsList.clear();
-        
-        // Sử dụng ContentResolver để query danh bạ
-        Cursor cursor = getContentResolver().query(
-                ContactsContract.Contacts.CONTENT_URI,
-                null,
-                null,
-                null,
-                ContactsContract.Contacts.DISPLAY_NAME + " ASC"
-        );
-
-        if (cursor != null && cursor.getCount() > 0) {
-            Log.d(TAG, "Tìm thấy " + cursor.getCount() + " contacts");
-            
-            while (cursor.moveToNext()) {
-                // Lấy ID và tên của contact
-                int idIndex = cursor.getColumnIndex(ContactsContract.Contacts._ID);
-                int nameIndex = cursor.getColumnIndex(ContactsContract.Contacts.DISPLAY_NAME);
-                int hasPhoneIndex = cursor.getColumnIndex(ContactsContract.Contacts.HAS_PHONE_NUMBER);
-                
-                if (idIndex >= 0 && nameIndex >= 0 && hasPhoneIndex >= 0) {
-                    String contactId = cursor.getString(idIndex);
-                    String name = cursor.getString(nameIndex);
-                    int hasPhone = cursor.getInt(hasPhoneIndex);
-                    
-                    String contactInfo = name;
-                    
-                    // Nếu contact có số điện thoại
-                    if (hasPhone > 0) {
-                        // Query số điện thoại
-                        Cursor phoneCursor = getContentResolver().query(
-                                ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
-                                null,
-                                ContactsContract.CommonDataKinds.Phone.CONTACT_ID + " = ?",
-                                new String[]{contactId},
-                                null
-                        );
-                        
-                        if (phoneCursor != null) {
-                            StringBuilder phones = new StringBuilder();
-                            while (phoneCursor.moveToNext()) {
-                                int phoneIndex = phoneCursor.getColumnIndex(
-                                        ContactsContract.CommonDataKinds.Phone.NUMBER);
-                                if (phoneIndex >= 0) {
-                                    String phoneNumber = phoneCursor.getString(phoneIndex);
-                                    if (phones.length() > 0) {
-                                        phones.append(", ");
-                                    }
-                                    phones.append(phoneNumber);
-                                }
-                            }
-                            phoneCursor.close();
-                            
-                            if (phones.length() > 0) {
-                                contactInfo = name + "\n" + phones.toString();
-                            }
-                        }
-                    }
-                    
-                    // Thêm vào danh sách và log
-                    contactsList.add(contactInfo);
-                    Log.d(TAG, "Contact: " + contactInfo);
-                }
-            }
-            cursor.close();
-            
-            // Cập nhật ListView
-            adapter.notifyDataSetChanged();
-            Toast.makeText(this, "Đã tải " + contactsList.size() + " contacts", 
-                    Toast.LENGTH_SHORT).show();
-        } else {
-            Log.d(TAG, "Không tìm thấy contacts");
-            Toast.makeText(this, "Không có contacts trong danh bạ", Toast.LENGTH_SHORT).show();
+    protected void onDestroy() {
+        super.onDestroy();
+        // Dọn dẹp thread khi Activity bị destroy
+        if (downloadThread != null && downloadThread.isAlive()) {
+            downloadThread.interrupt();
         }
     }
 }
